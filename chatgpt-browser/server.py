@@ -15,6 +15,8 @@ from dataclasses import dataclass
 from urllib.parse import urlsplit
 
 from aiohttp import web
+
+from desktop import DesktopRelay
 from playwright.async_api import Browser, BrowserContext, Page, async_playwright
 
 LOG = logging.getLogger("agent-browser")
@@ -102,6 +104,7 @@ class Session:
 class BrowserService:
     def __init__(self, key: str):
         self.key = "Bearer " + key
+        self.desktop = DesktopRelay()
         self.sessions: dict[str, Session] = {}
         self.lock = asyncio.Lock()
         self.browser: Browser | None = None
@@ -127,6 +130,7 @@ class BrowserService:
     async def sweep(self):
         while True:
             await asyncio.sleep(20)
+            self.desktop.prune()
             async with self.lock:
                 for session_id, session in list(self.sessions.items()):
                     if session.expires < time.monotonic():
@@ -177,7 +181,14 @@ class BrowserService:
         if not hmac.compare_digest(authorization.encode(), self.key.encode()) or not owner or len(owner) > 128:
             raise web.HTTPUnauthorized()
         try:
-            data = await request.json()
+            data = await request.clone(client_max_size=16_384).json()
+            if not isinstance(data, dict):
+                raise ValueError("Expected a browser command object.")
+            session_id = data.get("session_id")
+            if data.get("action") in ("pair_chrome", "chrome_status") or (
+                isinstance(session_id, str) and session_id.startswith("chrome_")
+            ):
+                return web.json_response(await self.desktop.agent_action(owner, data))
             async with asyncio.timeout(22):
                 async with self.lock:
                     result = await self.run(owner, data)
@@ -274,8 +285,9 @@ async def health(request):
 
 if __name__ == "__main__":
     server = BrowserService(os.environ["AGENT_BROWSER_KEY"])
-    app = web.Application(client_max_size=16_384)
+    app = web.Application(client_max_size=780_000)
     app.cleanup_ctx.append(server.lifecycle)
     app.router.add_get("/healthz", health)
     app.router.add_post("/action", server.request)
+    server.desktop.add_routes(app)
     web.run_app(app, host="0.0.0.0", port=int(os.getenv("PORT", "8080")), access_log=None)

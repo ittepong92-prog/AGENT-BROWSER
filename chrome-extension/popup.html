@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>Agent Browser</title>
+<style>
+body{font:14px system-ui,sans-serif;margin:16px;width:290px;color:#172033}
+h1{font-size:17px;margin:0 0 12px}p,label{line-height:1.45}
+label,input{display:block}input{width:100%;box-sizing:border-box;padding:8px;margin:5px 0 12px}
+button{font:inherit;padding:7px 10px;cursor:pointer;margin:0 5px 6px 0}
+#status{min-height:2em;color:#334155}[hidden]{display:none}
+</style>
+</head>
+<body>
+<h1>Agent Browser</h1>
+<p>เข้าสู่ระบบบนเว็บไซต์ด้วยตัวเองก่อนแชร์แท็บ ตรวจเว็บไซต์ที่แสดงในแถบที่อยู่ก่อนเริ่ม</p>
+<form id="pair">
+  <label for="code">รหัสจับคู่จาก ChatGPT</label>
+  <input id="code" type="text" maxlength="24" autocomplete="off" spellcheck="false" required>
+  <button type="submit">แชร์แท็บนี้</button>
+</form>
+<button id="stop" type="button" hidden>หยุดแชร์</button>
+<p id="status" role="status"></p>
+<script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Agent Browser for Chrome",
+  "version": "0.1.0",
+  "description": "Share one Chrome tab with your private Agent Browser MCP session.",
+  "permissions": ["activeTab", "debugger"],
+  "host_permissions": ["https://agent-browser-chat-runtime.onrender.com/*"],
+  "action": {"default_popup": "popup.html"},
+  "background": {"service_worker": "background.js"},
+  "incognito": "not_allowed"
+}
